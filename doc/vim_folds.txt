@@ -1,0 +1,150 @@
+*vim_folds.txt*  Navigate folds regardless of foldmethod
+
+==============================================================================
+1. Overview                                               *vim-folds-intro*
+
+vim-folds provides fold navigation for Vim and Neovim. It extracts fold
+information using Vim's built-in fold API (foldlevel, foldclosed) and
+works with any foldmethod: manual, indent, expr, syntax, diff, marker.
+
+Requirements:
+- Vim: 8.0+ with +folding
+- Neovim: 0.4+
+- Optional: fzf (junegunn/fzf) for fuzzy finder UI
+
+==============================================================================
+2. Commands                                               *vim-folds-commands*
+
+:Folds                                                    *:Folds*
+        Open fold picker using auto-detected UI.
+        Priority: fzf > quickfix.
+
+:FoldsFzf                                                 *:FoldsFzf*
+        Open fold picker using fzf.
+        Warns if fzf is not available (does not fallback).
+
+:FoldsQf                                                  *:FoldsQf*
+        Open fold list in quickfix window.
+        Uses Vim's built-in quickfix <CR> to jump.
+
+:FoldsLoc                                                 *:FoldsLoc*
+        Open fold list in location list.
+        Uses Vim's built-in location list <CR> to jump.
+
+:FoldsList                                                *:FoldsList*
+        Open fold picker using |inputlist()| (always available).
+
+==============================================================================
+3. Functions                                              *vim-folds-functions*
+
+vim_folds#run({opts})                                     *vim_folds#run()*
+        Full pipeline: preflight check, extract folds, open picker, jump.
+        {opts} is a dictionary with optional keys:
+          winid       Number  Target window (default: current)
+          picker      String  'auto'|'fzf'|'quickfix'|'loclist'|'inputlist'
+          max_items   Number  Max folds to extract (default: 2000)
+          scope       String  'all'|'toplevel' (default: 'all')
+          no_cache    Bool    Skip cache (default: v:false)
+          recompute   Bool    Run zx before extract (default: v:false)
+          deep_scan   Bool    Use zM-based complete scan (default: v:false)
+          open_method String  'split'|'vsplit'|'tab' (default: '' = same win)
+
+vim_folds#get({opts})                                     *vim_folds#get()*
+        Return fold items without opening a picker.
+        Returns: {'ok': Bool, 'items': List, 'error': String}
+        {opts}: same as |vim_folds#run()| except picker keys.
+
+vim_folds#format({item}, {opts})                          *vim_folds#format()*
+        Format a FoldItem's display text.
+        {item} must be a dict with at least a 'lnum' key.
+
+        Format priority:
+          1. g:vim_folds_formatter Funcref (user override)
+          2. foldtextresult(lnum) -- non-empty only when fold is closed
+          3. getline(lnum) trimmed
+          4. printf('[fold] %d', lnum)
+
+vim_folds#action({item}, {opts})                          *vim_folds#action()*
+        Jump to fold item. Executes zv (open fold) and zz (center).
+        {opts} may include:
+          open_method  String  'split', 'vsplit', or 'tab'
+        If {item} is a String (e.g. from fzf sink), it is resolved
+        back to a FoldItem by parsing the lnum prefix.
+
+==============================================================================
+4. Options                                                *vim-folds-options*
+
+*g:vim_folds_enabled*
+g:vim_folds_enabled (default: 1)
+        Set to 0 to disable the plugin.
+
+*g:vim_folds_max_items*
+g:vim_folds_max_items (default: 2000)
+        Maximum number of folds to extract. Prevents UI freeze on
+        large files with expensive foldexpr.
+
+*g:vim_folds_scope*
+g:vim_folds_scope (default: 'all')
+        'all': extract all fold levels.
+        'toplevel': extract only level-1 folds.
+
+*g:vim_folds_cache*
+g:vim_folds_cache (default: 1)
+        Enable caching fold results using b:changedtick.
+        Cache also checks &foldmethod and &foldlevel.
+        Note: manual fold open/close (zo/zc) does not invalidate cache.
+        Use no_cache or recompute if needed.
+
+*g:vim_folds_picker*
+g:vim_folds_picker (default: 'auto')
+        Default picker: 'auto', 'fzf', 'quickfix', 'loclist', 'inputlist'.
+
+*g:vim_folds_deep_scan*
+g:vim_folds_deep_scan (default: 0)
+        When 1, use zM-based complete fold enumeration.
+        This temporarily modifies fold state. Top-level closed folds
+        are saved and re-closed after scanning, but nested fold state
+        may not be fully restored.
+        When 0 (default), use side-effect-free foldlevel() transition
+        detection. This may miss consecutive same-level folds (e.g.
+        adjacent marker folds that are all open).
+
+*g:vim_folds_formatter*
+g:vim_folds_formatter (default: none)
+        Custom Funcref(lnum, opts) for formatting fold text.
+        Example: >
+          let g:vim_folds_formatter = function('MyFoldFormatter')
+<
+
+==============================================================================
+5. Data Model                                             *vim-folds-folditem*
+
+Each fold is represented as a dictionary (FoldItem):
+
+  Key        Type     Description~
+  winid      Number   Window ID at extraction time
+  bufnr      Number   Buffer number
+  lnum       Number   Fold start line
+  level      Number   Fold level (foldlevel)
+  text       String   Formatted fold heading
+  end_lnum   Number   Fold end line (-1 if fold was open during scan)
+  closed     Bool     Whether fold was closed at extraction time (snapshot)
+  method     String   foldmethod at extraction time
+
+==============================================================================
+6. Compatibility                                          *vim-folds-compat*
+
+- Works with all foldmethod values (manual, indent, expr, syntax, diff,
+  marker). Tested with marker and indent methods.
+- Default scan (side-effect-free) uses foldlevel() transitions. It may
+  miss consecutive same-level folds when they are open. Use deep_scan
+  for complete enumeration.
+- Fold extraction is window-local; different windows on the same buffer
+  may yield different results.
+- diff mode: warns if foldmethod=diff but &diff is off.
+- Cache uses b:changedtick + &foldmethod + &foldlevel. Manual fold
+  open/close may need no_cache or recompute.
+- fzf picker requires junegunn/fzf; other pickers use built-in Vim features.
+
+------------------------------------------------------------------------------
+vim:tw=78:ts=8:ft=help:norl:
