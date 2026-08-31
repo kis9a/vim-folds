@@ -74,7 +74,15 @@ For more details, see `:help vim-folds`.
 
 ## Requirements
 
-- Vim 8.0+ with `+folding` or Neovim 0.4+
+- Vim 8.1+ with `+folding` or Neovim
+
+  8.1 rather than 8.0 because reading and running things in another window
+  now goes through `win_execute()`. `autoload/vim_folds/winref.vim` is
+  vendored from [kis9a/vim-winref](https://github.com/kis9a/vim-winref) under
+  this plugin's own autoload namespace; do not edit it here, regenerate it
+  with `make vendor` in that checkout. `make test` fails if the copy has been
+  edited, and fails if it has gone stale while the vim-winref checkout is
+  beside this one.
 - Optional: [fzf](https://github.com/junegunn/fzf) for fuzzy finder UI
 
 ## LICENSE

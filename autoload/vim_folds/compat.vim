@@ -26,48 +26,5 @@ function! vim_folds#compat#notify(msg, level) abort
   endif
 endfunction
 
-function! vim_folds#compat#win_execute(winid, cmd) abort
-  if exists('*win_execute')
-    call win_execute(a:winid, a:cmd)
-  else
-    let l:cur = win_getid()
-    let l:winnr = win_id2win(a:winid)
-    if l:winnr ==# 0
-      return
-    endif
-    execute l:winnr . 'wincmd w'
-    execute a:cmd
-    let l:back = win_id2win(l:cur)
-    if l:back !=# 0
-      execute l:back . 'wincmd w'
-    endif
-  endif
-endfunction
-
-function! vim_folds#compat#win_eval(winid, expr) abort
-  if a:winid ==# win_getid()
-    return eval(a:expr)
-  endif
-  if exists('*win_execute')
-    call win_execute(a:winid, 'let g:_vim_folds_tmp = ' . a:expr)
-    let l:result = g:_vim_folds_tmp
-    unlet! g:_vim_folds_tmp
-    return l:result
-  else
-    let l:cur = win_getid()
-    let l:winnr = win_id2win(a:winid)
-    if l:winnr ==# 0
-      return 0
-    endif
-    execute l:winnr . 'wincmd w'
-    let l:result = eval(a:expr)
-    let l:back = win_id2win(l:cur)
-    if l:back !=# 0
-      execute l:back . 'wincmd w'
-    endif
-    return l:result
-  endif
-endfunction
-
 let &cpoptions = s:save_cpo
 unlet s:save_cpo

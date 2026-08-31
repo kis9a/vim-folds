@@ -41,14 +41,14 @@ function! vim_folds#core#extract(opts) abort
 
   " ------- recompute folds if requested ------------------------------------
   if l:recompute
-    call vim_folds#compat#win_execute(l:winid, 'normal! zx')
+    call vim_folds#winref#execute(l:winid, 'normal! zx')
   endif
 
   " ------- collect fold method & window state -------------------------------
   let l:tick       = getbufvar(l:bufnr, 'changedtick', -1)
-  let l:foldmethod = vim_folds#compat#win_eval(l:winid, '&foldmethod')
-  let l:foldlevel  = vim_folds#compat#win_eval(l:winid, '&foldlevel')
-  let l:is_diff    = vim_folds#compat#win_eval(l:winid, '&diff')
+  let l:foldmethod = vim_folds#winref#eval(l:winid, '&foldmethod', {'default': ''})
+  let l:foldlevel  = vim_folds#winref#eval(l:winid, '&foldlevel', {'default': 0})
+  let l:is_diff    = vim_folds#winref#eval(l:winid, '&diff', {'default': 0})
 
   " ------- cache check -----------------------------------------------------
   if !l:no_cache
