@@ -90,6 +90,13 @@ endfunction
 
 " Use inputlist() as fallback picker.
 function! vim_folds#internal#picker#inputlist(items, Callback) abort
+  " inputlist() waits for a keypress, and there is nobody to press one when
+  " there is no terminal attached -- a headless Neovim blocks here until it
+  " is killed.  Nothing to pick from means nothing to call back with.
+  if !has('ttyin')
+    return
+  endif
+
   let l:list = ['Select fold:']
   let l:idx = 0
   for l:item in a:items
