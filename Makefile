@@ -4,7 +4,7 @@ SHELL := /bin/bash
 PWD := $(shell realpath $(dir $(lastword $(MAKEFILE_LIST))))
 DEPS_DIR := $(PWD)/.deps
 
-.PHONY: init deps tester linter lint test help clean
+.PHONY: init deps tester linter lint test test-nvim help clean
 .PHONY: lint-vint vint-int check-vint
 
 THEMIS_URL    := https://github.com/thinca/vim-themis.git
@@ -52,6 +52,11 @@ $(VIMLINT_DIR):
 	$(call CLONE_AND_OPTIONAL_PIN,$(VIMLINT_URL),$(VIMLINT_DIR),$(VIMLINT_COMMIT))
 
 test: tester ## testing with vim-themis
+	$(THEMIS_DIR)/bin/themis --reporter spec -r test
+
+test-nvim: tester ## testing with vim-themis (Neovim)
+	THEMIS_VIM=nvim \
+	THEMIS_ARGS='--headless -u NONE -i NONE -n' \
 	$(THEMIS_DIR)/bin/themis --reporter spec -r test
 
 lint: linter ## linting with vimlint
